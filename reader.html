@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>音読</title>
-<meta name="app-version" content="2026-12-19-b">
+<meta name="app-version" content="2026-12-19-c">
 <meta name="claude:search" content="英文を貼り付けて音声で読み上げるシンプルなページ。速度スライダー(0.5〜2.5倍)と声の切り替え、再生・一時停止・停止ボタンがある。英語リスニング練習用の text-to-speech プレーヤー。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -143,6 +143,10 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <details><summary>📋 バックアップを取る</summary>
 <ol><li>「設定」→「バックアップ」を開きます。</li><li>「書き出す」→「コピー」を押して、メモアプリなどに貼ります。</li><li>消えたときは、同じ画面に貼り付けて、「貼り付けた内容を復元」を押します。</li></ol>
 <p>音声ファイルは、バックアップの対象外です。</p></details>
+<details><summary>🔄 更新のしかた</summary>
+<ol><li>「設定」→「更新」を開きます。</li><li>「最新版に更新する」を押します。</li><li>「すでに最新です」と出たら、そのままで大丈夫です。新しい版があれば、自動で読み込み直します。</li></ol>
+<p>更新しても、保存した英文や音声は消えません。更新しても変わらないときは、1〜3分待ってから押し直すか、アプリを完全に閉じて開き直してください。</p>
+<p>ページを直したあとは、先にファイル(reader.html)をGitHubに上書きして、を1〜3分待つと、更新できるようになります。</p></details>
 <details><summary>🛟 困ったとき</summary>
 <ul><li><b>音が出ない</b>: マナーモードを解除して、音量を上げてください。</li><li><b>保存が消える</b>: ホーム画面のアイコンから、いつも開いてください。Safariのタブとは、保存場所が別です。</li><li><b>音声だけ消えた</b>: 「ファイル」アプリから選び直してください。</li><li><b>アイコンの表示が古い</b>: 「設定」→「更新」→「最新版に更新する」を押してください。</li><li><b>保存先を知りたい</b>: 「設定」→「保存について」に出ています。</li></ul></details>
 </div>
@@ -161,7 +165,7 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <p style="font-size:14px;margin:12px 0 0">現在の版: <span id="ver"></span></p>
 <div class="btns"><button class="p" id="upd_btn">最新版に更新する</button></div>
 <div id="upd_msg" style="margin-top:12px;font-size:14px;color:var(--mu)"></div>
-<p style="font-size:13px;color:var(--mu);margin-top:12px">更新しても、保存した英文や音声は消えません。</p>
+<p style="font-size:13px;color:var(--mu);margin-top:12px">このボタンは、サーバーに新しい版があるかを確かめて、あれば読み込み直します。「すでに最新です」と出たら、やることはありません。更新しても、保存した英文や音声は消えません。詳しい手順は、「使い方ガイド」にあります。</p>
 </div>
 <div id="s_store" hidden>
 <button class="sback" style="flex:none;width:auto;padding:10px 16px">← 設定</button>
