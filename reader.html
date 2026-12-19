@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>音読</title>
+<meta name="claude:search" content="英文を貼り付けて音声で読み上げるシンプルなページ。速度スライダー(0.5〜2.5倍)と声の切り替え、再生・一時停止・停止ボタンがある。英語リスニング練習用の text-to-speech プレーヤー。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf9f6;--fg:#1f1e1c;--card:#fff;--bd:#ddd9d0;--ac:#c4562b;--ac-fg:#fff;--mu:#6b675f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b19;--fg:#efede8;--card:#262522;--bd:#3b3935;--ac:#e0764a;--ac-fg:#1c1b19;--mu:#a09b91}}
+:root[data-theme="dark"]{--bg:#1c1b19;--fg:#efede8;--card:#262522;--bd:#3b3935;--ac:#e0764a;--ac-fg:#1c1b19;--mu:#a09b91}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:20px;margin:0 0 16px}
+textarea,select,input[type=text]{width:100%;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:12px;padding:12px;font:inherit}
+textarea{min-height:200px;resize:vertical;font-size:17px}
+label{display:block;margin:16px 0 6px;font-size:14px;color:var(--mu)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+#rate{font-size:22px;font-weight:600;color:var(--ac)}
+.btns{display:flex;gap:10px;margin-top:20px}
+button{flex:1;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-weight:600}
+button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
+.presets{display:flex;gap:8px;margin-top:8px}
+.presets button{padding:8px;font-size:14px;font-weight:500}
+.prog{margin-top:20px}.prog .row{font-size:13px;color:var(--mu)}#bar{height:28px}
+#list .it{display:flex;gap:8px;margin-bottom:8px}
+#list .it button{flex:none;padding:10px 12px;font-weight:500}
+#list .it .ld{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .empty{color:var(--mu);font-size:14px}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tab{padding:10px}.tab.on{background:var(--ac);color:var(--ac-fg);border-color:var(--ac)}
+.cur{margin:12px 0 0;font-size:15px;font-weight:600;word-break:break-all}
+#a_list .it{display:flex;gap:8px;margin-bottom:8px}
+#a_list .it button{flex:none;padding:10px 12px;font-weight:500}
+#a_list .it .ld{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#a_list .empty{color:var(--mu);font-size:14px}
+#msg{margin-top:14px;color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>🎧 音読</h1>
+<div class="tabs"><button class="tab on" data-t="tts">英文を読む</button><button class="tab" data-t="aud">音声ファイル</button></div>
+<div id="tts">
+<textarea id="t" placeholder="ここに英文を貼り付けてください">Hello! This is a test of the reading page. Paste your own English text here, then press play. You can change the speed with the slider.</textarea>
+
+<input type="text" id="nm" maxlength="40" placeholder="名前(省略可。例: 第1課)" style="margin-top:10px">
+<div class="btns" style="margin-top:10px"><button id="save">💾 この英文を保存</button><button id="clr">クリア</button></div>
+<label>保存した英文</label>
+<div id="list"><div class="empty">まだありません</div></div>
+
+<div id="tstat" style="font-size:13px;color:var(--mu);margin-top:4px">保存先を確認中…</div>
+<details style="margin-top:12px"><summary style="color:var(--mu);font-size:14px">バックアップ・復元</summary>
+<textarea id="bk" style="min-height:90px;font-size:13px;margin-top:8px" placeholder="「書き出す」を押すと、保存した英文がここに出ます。復元するときは、ここに貼り付けて「復元」を押します"></textarea>
+<div class="btns" style="margin-top:8px"><button id="bk_out">書き出す</button><button id="bk_in">復元</button></div></details>
+
+<label for="v">声</label>
+<select id="v"></select>
+
+<div class="row"><label for="r" style="margin:16px 0 6px">速度</label><span id="rate">1.0×</span></div>
+<input id="r" type="range" min="0.5" max="2.5" step="0.05" value="1">
+<div class="presets">
+<button data-r="0.75">0.75×</button><button data-r="1">1×</button><button data-r="1.25">1.25×</button><button data-r="1.5">1.5×</button><button data-r="2">2×</button>
+</div>
+
+<div class="prog"><input id="bar" type="range" min="0" max="1000" step="1" value="0"><div class="row"><span id="pct">0%</span><span id="st">停止中</span></div></div>
+<div class="btns">
+<button class="p" id="play">▶ 再生</button>
+<button id="pause">⏸ 一時停止</button>
+<button id="stop">⏮ 最初へ</button>
+</div>
+<div id="msg"></div>
+</div>
+<div id="aud" hidden>
+<input type="file" id="a_file" accept="audio/*,.mp3,.m4a,.wav" hidden>
+<div class="btns" style="margin-top:0"><button class="p" id="a_pick">📂 音声ファイルを選ぶ</button></div>
+<div id="a_title" class="cur">ファイルが選ばれていません</div>
+<div class="prog"><input id="a_bar" type="range" min="0" max="1000" step="1" value="0"><div class="row"><span id="a_time">0:00 / 0:00</span><span id="a_st">停止中</span></div></div>
+<div class="row"><label for="a_r" style="margin:16px 0 6px">速度</label><span id="a_rate" style="font-size:22px;font-weight:600;color:var(--ac)">1×</span></div>
+<input id="a_r" type="range" min="0.5" max="2.5" step="0.05" value="1">
+<div class="presets"><button data-r="0.75">0.75×</button><button data-r="1">1×</button><button data-r="1.25">1.25×</button><button data-r="1.5">1.5×</button><button data-r="2">2×</button></div>
+<div class="btns"><button id="a_back">−10秒</button><button class="p" id="a_play">▶ 再生</button><button id="a_fwd">+10秒</button></div>
+<div class="btns" style="margin-top:10px"><button id="a_rst">⏮ 最初へ</button></div>
+<input type="text" id="a_name" maxlength="40" placeholder="名前(省略可。例: 第1課)" style="margin-top:20px">
+<div class="btns" style="margin-top:10px"><button id="a_save">💾 この音声を保存</button></div>
+<label>保存した音声</label>
+<div id="a_stat" style="font-size:13px;color:var(--mu);margin-bottom:6px"></div>
+<div id="a_list"><div class="empty">まだありません</div></div>
+<div id="a_msg" style="margin-top:14px;color:var(--mu);font-size:14px"></div>
+<audio id="au" preload="auto"></audio>
+</div>
+<p id="store" style="margin-top:28px;font-size:12px;color:var(--mu)"></p>
+</main>
+<script>
+var S=(function(){
+var col=null;
+function tm(p,ms){return Promise.race([p,new Promise(function(r){setTimeout(function(){r(null)},ms)})])}
+var ready=(async function(){
+ try{
+  if(!window.claude||!claude.use)return;
+  var u=await tm(claude.use("user"),25000),d=await tm(claude.use("db"),25000);
+  if(u&&d){var id=await u.id();col=d.collection("data/users/"+id)}
+ }catch(e){col=null}
+})();
+function idbOpen(){return new Promise(function(res,rej){try{var q=indexedDB.open("reader-texts",1);q.onupgradeneeded=function(){q.result.createObjectStore("kv",{keyPath:"k"})};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}catch(e){rej(e)}})}
+function idbPut(v){return idbOpen().then(function(d){return new Promise(function(res,rej){var t=d.transaction("kv","readwrite");t.objectStore("kv").put({k:"saved",v:v});t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
+function idbGet(){return idbOpen().then(function(d){return new Promise(function(res,rej){var q=d.transaction("kv").objectStore("kv").get("saved");q.onsuccess=function(){res(q.result?q.result.v:null)};q.onerror=function(){rej(q.error)}})})}
+async function lget(){
+ var a=null;try{a=JSON.parse(localStorage.getItem("reader:saved")||"null")}catch(e){}
+ if(Array.isArray(a)&&a.length)return a;
+ try{var b=await idbGet();if(Array.isArray(b)&&b.length)return b}catch(e){}
+ return Array.isArray(a)?a:[];
+}
+async function lset(a){
+ var ok=0,s=JSON.stringify(a);
+ try{localStorage.setItem("reader:saved",s);if(localStorage.getItem("reader:saved")===s)ok++}catch(e){}
+ try{await idbPut(a);ok++}catch(e){}
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+ if(!ok)throw new Error("local");
+}
+function byTs(a,b){return b.ts-a.ts}
+var texts={
+ list:async function(){
+  await ready;
+  if(col){
+   var old=await lget();
+   if(old.length){for(var i=0;i<old.length;i++){await col.add({kind:"text",title:old[i].title,text:old[i].text,ts:old[i].id||Date.now()})}try{await lset([])}catch(e){}}
+   var s=await col.get();
+   return s.docs.map(function(x){var o=x.data()||{};return o.kind==="text"?{id:x.id,title:o.title,text:o.text,ts:o.ts||0}:null}).filter(Boolean).sort(byTs);
+  }
+  return (await lget()).map(function(x){return{id:String(x.id),title:x.title,text:x.text,ts:x.id}}).sort(byTs);
+ },
+ add:async function(title,text){
+  await ready;
+  if(col){await col.add({kind:"text",title:title,text:text,ts:Date.now()});return}
+  var a=await lget();a.unshift({id:Date.now(),title:title,text:text});await lset(a);
+ },
+ rename:async function(id,title){
+  await ready;
+  if(col){await col.doc(id).update({title:title});return}
+  var a=await lget();a.forEach(function(x){if(String(x.id)===id)x.title=title});await lset(a);
+ },
+ remove:async function(id){
+  await ready;
+  if(col){await col.doc(id).delete();return}
+  await lset((await lget()).filter(function(x){return String(x.id)!==id}));
+ }
+};
+ready.then(function(){
+ var e=document.getElementById("store");if(!e)return;
+ var base=(col?"英文の保存先: Claudeのアカウント(同じアカウントなら別の端末からも見えます)":"英文の保存先: この端末のブラウザ")+" / 音声の保存先: この端末のブラウザ";
+ e.textContent=base;
+ try{if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(function(p){e.textContent=base+" / 消えにくい設定: "+(p?"オン":"オフ")})}catch(x){}
+});
+return{ready:ready,texts:texts,mode:function(){return col?"cloud":"local"}};
+})();
+</script>
+<script>
+(function(){
+var s=window.speechSynthesis,t=document.getElementById("t"),v=document.getElementById("v"),r=document.getElementById("r"),rate=document.getElementById("rate"),msg=document.getElementById("msg"),bar=document.getElementById("bar"),pct=document.getElementById("pct"),st=document.getElementById("st"),voices=[],pos=0,playing=false,token=0,seekPlay=false;
+if(!s){msg.textContent="このブラウザは音声合成に対応していません。";return}
+function load(){
+ voices=s.getVoices().filter(function(x){return /^en/i.test(x.lang)});
+ v.innerHTML="";
+ if(!voices.length){var o=document.createElement("option");o.textContent="標準の声";v.appendChild(o);return}
+ voices.forEach(function(x,i){var o=document.createElement("option");o.value=i;o.textContent=x.name+" ("+x.lang+")";v.appendChild(o)});
+}
+load();s.onvoiceschanged=load;
+function show(){
+ var n=t.value.length||1,q=Math.min(pos/n,1);
+ bar.value=Math.round(q*1000);pct.textContent=Math.round(q*100)+"%";
+ st.textContent=playing?"再生中…":(pos>0?"一時停止(続きから再生できます)":"停止中");
+}
+function halt(){token++;playing=false;s.cancel()}
+function play(){
+ halt();
+ var full=t.value;
+ if(pos>=full.length)pos=0;
+ var txt=full.slice(pos);
+ if(!txt.trim()){show();return}
+ var base=pos,my=token,u=new SpeechSynthesisUtterance(txt),x=parseFloat(r.value);
+ u.lang="en-US";u.rate=x<=1?x:1+(x-1)*0.6;
+ if(voices[v.value]){u.voice=voices[v.value];u.lang=voices[v.value].lang}
+ u.onboundary=function(e){if(my!==token)return;pos=base+e.charIndex;show()};
+ u.onend=function(){if(my!==token)return;playing=false;pos=0;show()};
+ u.onerror=function(){if(my!==token)return;playing=false;show()};
+ playing=true;show();
+ setTimeout(function(){if(my===token)s.speak(u)},50);
+}
+function pause(){if(playing){halt();show()}}
+function setRate(x){r.value=x;rate.textContent=Number(x).toFixed(2).replace(/0$/,"")+"×"}
+r.oninput=function(){setRate(r.value);if(playing)play()};
+document.querySelectorAll(".presets button").forEach(function(b){b.onclick=function(){setRate(b.dataset.r);if(playing)play()}});
+bar.oninput=function(){pos=Math.floor(bar.value/1000*t.value.length);
+ var m=t.value.slice(0,pos).lastIndexOf(" ");pos=m<0?0:m+1;if(bar.value>=1000)pos=0;
+ if(playing){seekPlay=true;halt()}show();};
+bar.onchange=function(){if(seekPlay){seekPlay=false;play()}};
+t.oninput=function(){halt();pos=0;wr(KD,t.value);show()};
+document.getElementById("play").onclick=play;
+document.getElementById("pause").onclick=pause;
+document.getElementById("stop").onclick=function(){halt();pos=0;show()};
+show();
+
+var nm=document.getElementById("nm"),KD="reader:draft",list=document.getElementById("list"),armed=null;
+function rd(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function wr(k,x){try{localStorage.setItem(k,x)}catch(e){}}
+var d=rd(KD);if(d!==null){t.value=d;show()}
+function fail(){msg.textContent="保存できませんでした。この環境では保存が使えない可能性があります"}
+function stat(n){var e=document.getElementById("tstat"),c=S.mode()==="cloud";e.textContent=(c?"保存先: Claudeのアカウント":"⚠ 保存先: この端末のブラウザ(消えることがあります)")+" / 保存済み "+n+"件";e.style.color=c?"":"#c4562b"}
+var bk=document.getElementById("bk");
+document.getElementById("bk_out").onclick=function(){S.texts.list().then(function(it){bk.value=JSON.stringify(it.map(function(x){return{title:x.title,text:x.text}}));bk.focus();bk.select();msg.textContent="全選択しました。コピーして、メモアプリなどに残してください"}).catch(fail)};
+document.getElementById("bk_in").onclick=function(){
+ var a;try{a=JSON.parse(bk.value)}catch(e){msg.textContent="貼り付けた内容が読めません";return}
+ if(!Array.isArray(a)){msg.textContent="貼り付けた内容が読めません";return}
+ S.texts.list().then(function(cur){
+  var have={},p=Promise.resolve(),n=0;cur.forEach(function(x){have[x.text]=1});
+  a.forEach(function(x){if(x&&x.text&&!have[x.text]){p=p.then(function(){n++;return S.texts.add(String(x.title||x.text).slice(0,40),String(x.text))})}});
+  return p.then(function(){render();msg.textContent=n+"件を復元しました"});
+ }).catch(fail);
+};
+function render(){
+ S.texts.list().then(function(items){
+  stat(items.length);list.innerHTML="";
+  if(!items.length){list.innerHTML='<div class="empty">まだありません</div>';return}
+  items.forEach(function(it){
+   var row=document.createElement("div");row.className="it";
+   var a=document.createElement("button");a.className="ld";a.textContent=it.title;
+   a.onclick=function(){halt();t.value=it.text;nm.value=it.title;pos=0;wr(KD,t.value);show();msg.textContent="読み込みました"};
+   var x=document.createElement("button");x.textContent=armed===it.id?"本当に削除?":"✕";
+   x.onclick=function(){
+    if(armed===it.id){armed=null;S.texts.remove(it.id).then(render).catch(fail)}
+    else{armed=it.id;render()}
+   };
+   row.appendChild(a);row.appendChild(x);list.appendChild(row);
+  });
+ }).catch(function(){list.innerHTML='<div class="empty">読み込めませんでした</div>'});
+}
+document.getElementById("save").onclick=function(){
+ var txt=t.value.trim();if(!txt){msg.textContent="英文が空です";return}
+ S.texts.list().then(function(items){
+  var ex=items.filter(function(y){return y.text===txt})[0],name=nm.value.trim().slice(0,40);
+  if(ex){
+   if(name&&name!==ex.title){return S.texts.rename(ex.id,name).then(function(){render();msg.textContent="名前を更新しました"})}
+   msg.textContent="同じ英文が保存済みです";return;
+  }
+  return S.texts.add(name||txt.replace(/\s+/g," ").slice(0,40),txt).then(function(){render();msg.textContent="保存しました"});
+ }).catch(fail);
+};
+document.getElementById("clr").onclick=function(){halt();t.value="";nm.value="";pos=0;wr(KD,"");show();t.focus()};
+render();
+})();
+</script>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+var tabs=document.querySelectorAll(".tab"),au=$("au"),cur={id:null,title:""},url=null,armed=null,lastSave=0,dbp=null;
+tabs.forEach(function(b){b.onclick=function(){
+ tabs.forEach(function(x){x.classList.toggle("on",x===b)});
+ var a=b.dataset.t==="aud";$("tts").hidden=a;$("aud").hidden=!a;
+ if(a){if(window.speechSynthesis)speechSynthesis.cancel()}else{au.pause()}
+}});
+function say(m){$("a_msg").textContent=m}
+function getdb(){
+ if(dbp)return dbp;
+ dbp=new Promise(function(res,rej){
+  try{var q=indexedDB.open("reader-audio",1);
+  q.onupgradeneeded=function(){q.result.createObjectStore("audio",{keyPath:"id"})};
+  q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}catch(e){rej(e)}
+ });
+ return dbp;
+}
+function put(rec){return getdb().then(function(d){return new Promise(function(res,rej){var t=d.transaction("audio","readwrite");t.objectStore("audio").put(rec);t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
+function get(id){return getdb().then(function(d){return new Promise(function(res,rej){var q=d.transaction("audio").objectStore("audio").get(id);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})})}
+function all(){return getdb().then(function(d){return new Promise(function(res,rej){var q=d.transaction("audio").objectStore("audio").getAll();q.onsuccess=function(){res(q.result||[])};q.onerror=function(){rej(q.error)}})})}
+function del(id){return getdb().then(function(d){return new Promise(function(res,rej){var t=d.transaction("audio","readwrite");t.objectStore("audio").delete(id);t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
+function upd(id,fn){return getdb().then(function(d){var t=d.transaction("audio","readwrite"),s=t.objectStore("audio"),g=s.get(id);g.onsuccess=function(){if(g.result){fn(g.result);s.put(g.result)}}})}
+function fmt(x){if(!isFinite(x))x=0;var m=Math.floor(x/60),s=Math.floor(x%60);return m+":"+(s<10?"0":"")+s}
+function show(){
+ var d=au.duration||0;
+ $("a_bar").value=d?Math.round(au.currentTime/d*1000):0;
+ $("a_time").textContent=fmt(au.currentTime)+" / "+fmt(d);
+ $("a_st").textContent=!au.paused?"再生中…":(au.currentTime>0?"一時停止(続きから再生できます)":"停止中");
+ $("a_play").textContent=!au.paused?"⏸ 一時停止":"▶ 再生";
+}
+function setRate(x){
+ x=parseFloat(x);$("a_r").value=x;$("a_rate").textContent=x.toFixed(2).replace(/0$/,"").replace(/\.$/,"")+"×";
+ au.defaultPlaybackRate=x;au.playbackRate=x;au.preservesPitch=true;au.webkitPreservesPitch=true;
+}
+$("a_r").oninput=function(){setRate(this.value)};
+document.querySelectorAll("#aud .presets button").forEach(function(b){b.onclick=function(){setRate(b.dataset.r)}});
+function load(blob,title,id,pos){
+ if(url)URL.revokeObjectURL(url);
+ au.pause();url=URL.createObjectURL(blob);
+ cur={id:id,title:title,blob:blob};
+ au.onloadedmetadata=function(){if(pos&&pos<au.duration-1)au.currentTime=pos;setRate($("a_r").value);show()};
+ au.src=url;au.load();
+ $("a_title").textContent=title;$("a_name").value=title;show();ms();
+}
+$("a_pick").onclick=function(){$("a_file").click()};
+$("a_file").onchange=function(){
+ var f=this.files&&this.files[0];if(!f)return;
+ var n=f.name,i=n.lastIndexOf(".");if(i>0)n=n.slice(0,i);
+ load(f,n,null,0);say("読み込みました。保存すると次回も使えます");this.value="";
+};
+$("a_play").onclick=function(){if(!au.src)return;if(au.paused){au.play().catch(function(){say("再生できませんでした")})}else{au.pause()}};
+$("a_back").onclick=function(){au.currentTime=Math.max(0,au.currentTime-10)};
+$("a_fwd").onclick=function(){au.currentTime=Math.min(au.duration||0,au.currentTime+10)};
+$("a_rst").onclick=function(){au.currentTime=0;show()};
+$("a_bar").oninput=function(){if(au.duration)au.currentTime=this.value/1000*au.duration;show()};
+au.ontimeupdate=function(){
+ show();msPos();
+ if(cur.id&&Date.now()-lastSave>3000){lastSave=Date.now();var p=au.currentTime;upd(cur.id,function(r){r.pos=p}).catch(function(){})}
+};
+au.onpause=function(){show();if(cur.id){var p=au.currentTime;upd(cur.id,function(r){r.pos=p}).catch(function(){})}};
+au.onplay=show;
+var mse="mediaSession" in navigator?navigator.mediaSession:null;
+function ms(){
+ if(!mse)return;
+ try{mse.metadata=new MediaMetadata({title:cur.title||"音声",artist:"音読"})}catch(e){}
+}
+function msPos(){
+ if(!mse||!mse.setPositionState||!isFinite(au.duration)||!au.duration)return;
+ try{mse.setPositionState({duration:au.duration,playbackRate:au.playbackRate||1,position:Math.min(au.currentTime,au.duration)})}catch(e){}
+}
+if(mse){
+ function h(a,f){try{mse.setActionHandler(a,f)}catch(e){}}
+ h("play",function(){au.play().catch(function(){})});
+ h("pause",function(){au.pause()});
+ h("seekbackward",function(d){au.currentTime=Math.max(0,au.currentTime-((d&&d.seekOffset)||10))});
+ h("seekforward",function(d){au.currentTime=Math.min(au.duration||0,au.currentTime+((d&&d.seekOffset)||10))});
+ h("seekto",function(d){if(d&&typeof d.seekTime==="number")au.currentTime=d.seekTime});
+ h("previoustrack",function(){au.currentTime=Math.max(0,au.currentTime-10)});
+ h("nexttrack",function(){au.currentTime=Math.min(au.duration||0,au.currentTime+10)});
+}
+au.onended=function(){au.currentTime=0;show()};
+function render(){
+ var l=$("a_list");
+ all().then(function(rs){
+  $("a_stat").textContent="保存先: この端末のブラウザ(消えることがあります) / 保存済み "+rs.length+"件";l.innerHTML="";
+  if(!rs.length){l.innerHTML='<div class="empty">まだありません</div>';return}
+  rs.sort(function(a,b){return b.id-a.id}).forEach(function(it){
+   var row=document.createElement("div");row.className="it";
+   var a=document.createElement("button");a.className="ld";a.textContent=it.title;
+   a.onclick=function(){get(it.id).then(function(r){if(r){load(r.blob,r.title,r.id,r.pos);say("読み込みました")}}).catch(function(){say("読み込めませんでした")})};
+   var x=document.createElement("button");x.textContent=armed===it.id?"本当に削除?":"✕";
+   x.onclick=function(){
+    if(armed===it.id){armed=null;if(cur.id===it.id)cur.id=null;del(it.id).then(render)}
+    else{armed=it.id;render()}
+   };
+   row.appendChild(a);row.appendChild(x);l.appendChild(row);
+  });
+ }).catch(function(){l.innerHTML='<div class="empty">この環境では保存できません</div>'});
+}
+$("a_save").onclick=function(){
+ if(!au.src){say("先に音声ファイルを選んでください");return}
+ var name=($("a_name").value.trim()||cur.title).slice(0,40);
+ if(cur.id){
+  upd(cur.id,function(r){r.title=name}).then(function(){cur.title=name;$("a_title").textContent=name;render();say("名前を更新しました")}).catch(function(){say("保存できませんでした")});
+  return;
+ }
+ Promise.resolve(cur.blob).then(function(b){
+  var id=Date.now();
+  return put({id:id,title:name,blob:b,pos:au.currentTime}).then(function(){return get(id)}).then(function(r){if(!r)throw 0;cur={id:id,title:name,blob:cur.blob};$("a_title").textContent=name;render();say("保存しました")});
+ }).catch(function(){say("保存できませんでした(容量不足の可能性があります)")});
+};
+setRate(1);render();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+})();
+</script>
+</body>
+</html>
