@@ -345,7 +345,7 @@ function render(){
   rs.sort(function(a,b){return b.id-a.id}).forEach(function(it){
    var row=document.createElement("div");row.className="it";
    var a=document.createElement("button");a.className="ld";a.textContent=it.title;
-   a.onclick=function(){get(it.id).then(function(r){if(r){load(r.blob,r.title,r.id,r.pos);say("読み込みました")}}).catch(function(){say("読み込めませんでした")})};
+   a.onclick=function(){get(it.id).then(function(r){if(r){load(r.blob||new Blob([r.data],{type:r.type||"audio/mpeg"}),r.title,r.id,r.pos);say("読み込みました")}}).catch(function(){say("読み込めませんでした")})};
    var x=document.createElement("button");x.textContent=armed===it.id?"本当に削除?":"✕";
    x.onclick=function(){
     if(armed===it.id){armed=null;if(cur.id===it.id)cur.id=null;del(it.id).then(render)}
@@ -362,9 +362,9 @@ $("a_save").onclick=function(){
   upd(cur.id,function(r){r.title=name}).then(function(){cur.title=name;$("a_title").textContent=name;render();say("名前を更新しました")}).catch(function(){say("保存できませんでした")});
   return;
  }
- Promise.resolve(cur.blob).then(function(b){
+ Promise.resolve(cur.blob).then(function(b){return b.arrayBuffer().then(function(buf){return{buf:buf,type:b.type||"audio/mpeg"}})}).then(function(o){
   var id=Date.now();
-  return put({id:id,title:name,blob:b,pos:au.currentTime}).then(function(){return get(id)}).then(function(r){if(!r)throw 0;cur={id:id,title:name,blob:cur.blob};$("a_title").textContent=name;render();say("保存しました")});
+  return put({id:id,title:name,data:o.buf,type:o.type,pos:au.currentTime}).then(function(){return get(id)}).then(function(r){if(!r||!r.data||r.data.byteLength!==o.buf.byteLength)throw 0;cur={id:id,title:name,blob:cur.blob};$("a_title").textContent=name;render();say("保存しました("+(o.buf.byteLength/1048576).toFixed(1)+"MB)")});
  }).catch(function(){say("保存できませんでした(容量不足の可能性があります)")});
 };
 setRate(1);render();
