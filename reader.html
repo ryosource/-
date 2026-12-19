@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>音読</title>
+<meta name="app-version" content="2026-12-19-b">
 <meta name="claude:search" content="英文を貼り付けて音声で読み上げるシンプルなページ。速度スライダー(0.5〜2.5倍)と声の切り替え、再生・一時停止・停止ボタンがある。英語リスニング練習用の text-to-speech プレーヤー。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -112,6 +113,7 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <button class="mi" data-p="s_guide"><span>📖 使い方ガイド</span><span>›</span></button>
 <button class="mi" data-p="s_color"><span>🎨 色</span><span>›</span></button>
 <button class="mi" data-p="s_backup"><span>📋 バックアップ</span><span>›</span></button>
+<button class="mi" data-p="s_update"><span>🔄 更新</span><span>›</span></button>
 <button class="mi" data-p="s_store"><span>💾 保存について</span><span>›</span></button>
 </div>
 </div>
@@ -142,7 +144,7 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <ol><li>「設定」→「バックアップ」を開きます。</li><li>「書き出す」→「コピー」を押して、メモアプリなどに貼ります。</li><li>消えたときは、同じ画面に貼り付けて、「貼り付けた内容を復元」を押します。</li></ol>
 <p>音声ファイルは、バックアップの対象外です。</p></details>
 <details><summary>🛟 困ったとき</summary>
-<ul><li><b>音が出ない</b>: マナーモードを解除して、音量を上げてください。</li><li><b>保存が消える</b>: ホーム画面のアイコンから、いつも開いてください。Safariのタブとは、保存場所が別です。</li><li><b>音声だけ消えた</b>: 「ファイル」アプリから選び直してください。</li><li><b>保存先を知りたい</b>: 「設定」→「保存について」に出ています。</li></ul></details>
+<ul><li><b>音が出ない</b>: マナーモードを解除して、音量を上げてください。</li><li><b>保存が消える</b>: ホーム画面のアイコンから、いつも開いてください。Safariのタブとは、保存場所が別です。</li><li><b>音声だけ消えた</b>: 「ファイル」アプリから選び直してください。</li><li><b>アイコンの表示が古い</b>: 「設定」→「更新」→「最新版に更新する」を押してください。</li><li><b>保存先を知りたい</b>: 「設定」→「保存について」に出ています。</li></ul></details>
 </div>
 <div id="s_backup" hidden>
 <button class="sback" style="flex:none;width:auto;padding:10px 16px">← 設定</button>
@@ -152,6 +154,14 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <div class="btns" style="margin-top:8px"><button id="bk_out">書き出す</button><button id="bk_copy">コピー</button></div>
 <div class="btns" style="margin-top:8px"><button class="p" id="bk_in">貼り付けた内容を復元</button></div>
 <div id="bk_msg" style="margin-top:12px;font-size:14px;color:var(--mu)"></div>
+</div>
+<div id="s_update" hidden>
+<button class="sback" style="flex:none;width:auto;padding:10px 16px">← 設定</button>
+<h2 style="font-size:22px;margin:18px 0 0">🔄 更新</h2>
+<p style="font-size:14px;margin:12px 0 0">現在の版: <span id="ver"></span></p>
+<div class="btns"><button class="p" id="upd_btn">最新版に更新する</button></div>
+<div id="upd_msg" style="margin-top:12px;font-size:14px;color:var(--mu)"></div>
+<p style="font-size:13px;color:var(--mu);margin-top:12px">更新しても、保存した英文や音声は消えません。</p>
 </div>
 <div id="s_store" hidden>
 <button class="sback" style="flex:none;width:auto;padding:10px 16px">← 設定</button>
@@ -478,7 +488,18 @@ $("bk_copy").onclick=function(){
 };
 var mm=$("msg");
 if(window.MutationObserver&&mm){new MutationObserver(function(){if(!$("s_backup").hidden)$("bk_msg").textContent=mm.textContent}).observe(mm,{childList:true,characterData:true,subtree:true})}
-function sub(id){["s_menu","s_guide","s_color","s_backup","s_store"].forEach(function(x){$(x).hidden=x!==id});window.scrollTo(0,0)}
+var VER=(document.querySelector('meta[name="app-version"]')||{}).content||"";
+$("ver").textContent=VER||"不明";
+$("upd_btn").onclick=function(){
+ var m=$("upd_msg");m.textContent="確認中…";
+ function go(){m.textContent="更新します…";setTimeout(function(){location.reload()},400)}
+ fetch(location.pathname,{cache:"reload"}).then(function(r){return r.text()}).then(function(t){
+  var x=t.match(/name="app-version" content="([^"]+)"/),nv=x?x[1]:"";
+  if(nv&&nv===VER){m.textContent="すでに最新です";return}
+  go();
+ }).catch(go);
+};
+function sub(id){["s_menu","s_guide","s_color","s_backup","s_update","s_store"].forEach(function(x){$(x).hidden=x!==id});window.scrollTo(0,0)}
 document.querySelectorAll(".mi").forEach(function(b){b.onclick=function(){sub(b.dataset.p)}});
 document.querySelectorAll(".sback").forEach(function(b){b.onclick=function(){sub("s_menu")}});
 $("set_btn").onclick=openS;$("set_back").onclick=closeS;
