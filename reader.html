@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>音読</title>
-<meta name="app-version" content="2026-12-19-f">
+<meta name="app-version" content="2026-12-19-g">
 <meta name="claude:search" content="英文を貼り付けて音声で読み上げるシンプルなページ。速度スライダー(0.5〜2.5倍)と声の切り替え、再生・一時停止・停止ボタンがある。英語リスニング練習用の text-to-speech プレーヤー。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -52,6 +52,7 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 .g summary{font-weight:600;font-size:16px}
 .g ol,.g ul{margin:10px 0 0;padding-left:22px;font-size:14px}.g li{margin-bottom:6px}
 .g p{font-size:14px;color:var(--mu);margin:10px 0 0}
+.lg{list-style:none;padding:0;margin:10px 0 0;font-size:14px}.lg li{padding:10px 0;border-bottom:1px solid var(--bd)}.lg li.now::after{content:" ← いまの版";color:var(--ac-tx);font-weight:600}
 .gear{flex:none;width:auto;padding:10px 16px;font-size:15px;background:var(--ac);color:var(--ac-fg);border-color:var(--ac)}
 </style>
 </head>
@@ -168,6 +169,16 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <div class="btns"><button class="p" id="upd_btn">最新版に更新する</button></div>
 <div id="upd_msg" style="margin-top:12px;font-size:14px;color:var(--mu)"></div>
 <p style="font-size:13px;color:var(--mu);margin-top:12px">このボタンは、サーバーに新しい版があるかを確かめて、あれば読み込み直します。「すでに最新です」と出たら、やることはありません。更新しても、保存した英文や音声は消えません。詳しい手順は、「使い方ガイド」にあります。</p>
+<h3 style="font-size:16px;margin:24px 0 0">📋 更新履歴</h3>
+<ul class="lg">
+<li data-v="2026-12-19-g"><b>g</b> 更新履歴を追加</li>
+<li data-v="2026-12-19-f"><b>f</b> 入れておいた音声が再生できないとき、自動で別の方法に切り替え。エラー表示を見やすく</li>
+<li data-v="2026-12-19-e"><b>e</b> 再生エラーの表示を追加</li>
+<li data-v="2026-12-19-d"><b>d</b> 入れておいた音声「一橋大英語13講」を追加</li>
+<li data-v="2026-12-19-c"><b>c</b> 更新の説明を追加</li>
+<li data-v="2026-12-19-b"><b>b</b> 設定に「更新」を追加(アイコンの中で最新版に更新できる)</li>
+<li><b>それ以前</b> 色の設定(やさしい色を含む)、設定ページ、使い方ガイド、バックアップ、音声ファイルの読み込みと保存、ロック画面の操作、英文の保存、速度・進捗バー、読み上げ</li>
+</ul>
 </div>
 <div id="s_store" hidden>
 <button class="sback" style="flex:none;width:auto;padding:10px 16px">← 設定</button>
@@ -509,6 +520,7 @@ var mm=$("msg");
 if(window.MutationObserver&&mm){new MutationObserver(function(){if(!$("s_backup").hidden)$("bk_msg").textContent=mm.textContent}).observe(mm,{childList:true,characterData:true,subtree:true})}
 var VER=(document.querySelector('meta[name="app-version"]')||{}).content||"";
 $("ver").textContent=VER||"不明";
+document.querySelectorAll("#s_update .lg li").forEach(function(li){if(li.dataset.v&&li.dataset.v===VER)li.classList.add("now")});
 $("upd_btn").onclick=function(){
  var m=$("upd_msg");m.textContent="確認中…";
  function go(){m.textContent="更新します…";setTimeout(function(){location.reload()},400)}
