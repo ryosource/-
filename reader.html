@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>音読</title>
-<meta name="app-version" content="2026-12-19-j">
+<meta name="app-version" content="2026-12-19-n">
 <meta name="claude:search" content="英文を貼り付けて音声で読み上げるシンプルなページ。速度スライダー(0.5〜2.5倍)と声の切り替え、再生・一時停止・停止ボタンがある。英語リスニング練習用の text-to-speech プレーヤー。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -76,6 +76,8 @@ label{font-size:12px;letter-spacing:.08em;margin:24px 0 8px}
 #track{display:flex;align-items:flex-start;width:200%;will-change:transform}
 .panel{flex:none;width:50%;padding:2px 3px 0}
 .panel.off{height:0;overflow:hidden;visibility:hidden;padding:0}
+button:disabled{opacity:.35}
+#a_list .it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -162,7 +164,8 @@ label{font-size:12px;letter-spacing:.08em;margin:24px 0 8px}
 <p>名前だけ変えたいときは、英文を読み込んで、名前を書き換えて、もう一度保存します。</p></details>
 <details><summary>🎵 音声ファイルを使う</summary>
 <ol><li>「音声ファイル」タブで、「📂 音声ファイルを選ぶ」を押します。</li><li>ElevenLabsなどで作ったmp3を、「ファイル」アプリから選びます。</li><li>速度、進捗バー、±10秒のボタンが使えます。</li><li>「💾 この音声を保存」を押すと、次に開いたときも使えます。止めた位置から再開します。</li></ol>
-<p>音声の速度は、表示どおりの倍速です。声の高さは変わりません。</p></details>
+<p>音声の速度は、表示どおりの倍速です。声の高さは変わりません。</p>
+<p>保存した音声は、✏️で名前を変えられます。名前の行を長押ししてドラッグすると、順番を入れ替えられます。</p></details>
 <details><summary>🔒 ロック画面で操作する</summary>
 <p>音声ファイルを再生すると、ロック画面に、名前と、再生・一時停止、10秒戻る・進むのボタンが出ます。英文の読み上げは、ロック中に止まりやすいので、画面をつけたままにしてください。</p></details>
 <details><summary>🎨 色を変える</summary>
@@ -195,6 +198,8 @@ label{font-size:12px;letter-spacing:.08em;margin:24px 0 8px}
 <p style="font-size:13px;color:var(--mu);margin-top:12px">このボタンは、サーバーに新しい版があるかを確かめて、あれば読み込み直します。「すでに最新です」と出たら、やることはありません。更新しても、保存した英文や音声は消えません。詳しい手順は、「使い方ガイド」にあります。</p>
 <h3 style="font-size:16px;margin:24px 0 0">📋 更新履歴</h3>
 <ul class="lg">
+<li data-v="2026-12-19-n"><b>n</b> 保存した音声を、長押ししてドラッグで並べ替えられるように</li>
+<li data-v="2026-12-19-m"><b>m</b> 保存した音声の名前変更と並べ替えを追加</li>
 <li data-v="2026-12-19-j"><b>j</b> 画面を指で引きながらスライドして、英文と音声ファイルを行き来できるように</li>
 <li data-v="2026-12-19-i"><b>i</b> 画面を左右にスワイプして、英文と音声ファイルを切り替えられるように</li>
 <li data-v="2026-12-19-h"><b>h</b> デザインをシンプルに変更</li>
@@ -464,24 +469,86 @@ if(mse){
  h("nexttrack",function(){au.currentTime=Math.min(au.duration||0,au.currentTime+10)});
 }
 au.onended=function(){au.currentTime=0;show();if(cur.pre!==undefined){try{localStorage.setItem("reader:pp:"+cur.pre,"0")}catch(e){}}};
+var editing=null;
+function okey(r){return typeof r.ord==="number"?r.ord:-r.id}
+function move(rs,i,d){
+ var j=i+d;if(j<0||j>=rs.length)return;
+ var t=rs[i];rs[i]=rs[j];rs[j]=t;
+ Promise.all(rs.map(function(r,k){return upd(r.id,function(x){x.ord=k})})).then(render).catch(function(){say("並べ替えできませんでした")});
+}
+function mk(txt,fn,dis){var b=document.createElement("button");b.textContent=txt;if(dis)b.disabled=true;else b.onclick=fn;return b}
 function render(){
  var l=$("a_list");
  all().then(function(rs){
-  $("a_stat").textContent="保存先: この端末のブラウザ(消えることがあります) / 保存済み "+rs.length+"件";l.innerHTML="";
+  $("a_stat").textContent="保存先: この端末のブラウザ(消えることがあります) / 保存済み "+rs.length+"件 / 名前の行を長押ししてドラッグすると並べ替え";l.innerHTML="";
   if(!rs.length){l.innerHTML='<div class="empty">まだありません</div>';return}
-  rs.sort(function(a,b){return b.id-a.id}).forEach(function(it){
+  rs.sort(function(a,b){return okey(a)-okey(b)});curList=rs;
+  rs.forEach(function(it,i){
    var row=document.createElement("div");row.className="it";
-   var a=document.createElement("button");a.className="ld";a.textContent=it.title;
-   a.onclick=function(){get(it.id).then(function(r){if(r){load(r.blob||new Blob([r.data],{type:r.type||"audio/mpeg"}),r.title,r.id,r.pos);say("読み込みました")}}).catch(function(){say("読み込めませんでした")})};
-   var x=document.createElement("button");x.textContent=armed===it.id?"本当に削除?":"✕";
-   x.onclick=function(){
+   if(editing===it.id){
+    var inp=document.createElement("input");inp.type="text";inp.maxLength=40;inp.value=it.title;inp.style.cssText="flex:1;min-width:0;width:auto;padding:10px";
+    row.appendChild(inp);
+    row.appendChild(mk("保存",function(){
+     var v=inp.value.trim().slice(0,40);if(!v){say("名前が空です");return}
+     upd(it.id,function(x){x.title=v}).then(function(){editing=null;if(cur.id===it.id){cur.title=v;$("a_title").textContent=v;$("a_name").value=v}render();say("名前を変えました")}).catch(function(){say("名前を変えられませんでした")});
+    }));
+    row.appendChild(mk("取消",function(){editing=null;render()}));
+    l.appendChild(row);return;
+   }
+   row.dataset.i=i;
+   var a=mk(it.title,function(){if(Date.now()<noClickUntil)return;get(it.id).then(function(r){if(r){load(r.blob||new Blob([r.data],{type:r.type||"audio/mpeg"}),r.title,r.id,r.pos);say("読み込みました")}}).catch(function(){say("読み込めませんでした")})});
+   a.className="ld";
+   var x=mk(armed===it.id?"本当に削除?":"✕",function(){
     if(armed===it.id){armed=null;if(cur.id===it.id)cur.id=null;del(it.id).then(render)}
     else{armed=it.id;render()}
-   };
-   row.appendChild(a);row.appendChild(x);l.appendChild(row);
+   });
+   row.appendChild(a);
+   row.appendChild(mk("✏️",function(){editing=it.id;armed=null;render()}));
+   row.appendChild(x);l.appendChild(row);
   });
  }).catch(function(){l.innerHTML='<div class="empty">この環境では保存できません</div>'});
 }
+var curList=[],pressT=null,dr=null,noClickUntil=0,L=$("a_list");
+function endPress(){clearTimeout(pressT);pressT=null}
+L.addEventListener("touchstart",function(e){
+ var row=e.target.closest&&e.target.closest(".it[data-i]");
+ if(!row||e.touches.length!==1)return;
+ if(e.target.closest("button")&&!e.target.closest(".ld"))return;
+ var t=e.touches[0];
+ dr={row:row,i:+row.dataset.i,sy:t.clientY,sx:t.clientX,on:false,ni:+row.dataset.i,step:row.offsetHeight+8};
+ pressT=setTimeout(function(){
+  if(!dr)return;dr.on=true;window.__dragging=true;
+  row.style.position="relative";row.style.zIndex="5";row.style.boxShadow="0 6px 18px rgba(0,0,0,.25)";row.style.transition="none";
+  try{if(navigator.vibrate)navigator.vibrate(15)}catch(x){}
+ },350);
+},{passive:true});
+L.addEventListener("touchmove",function(e){
+ if(!dr)return;
+ var t=e.touches[0],dy=t.clientY-dr.sy,dx=t.clientX-dr.sx;
+ if(!dr.on){if(Math.abs(dy)>8||Math.abs(dx)>8){endPress();dr=null}return}
+ e.preventDefault();
+ dr.row.style.transform="translateY("+dy+"px)";
+ var n=curList.length,ni=Math.max(0,Math.min(n-1,Math.round(dr.i+dy/dr.step)));
+ dr.ni=ni;
+ [].forEach.call(L.children,function(r,k){
+  if(r===dr.row||!r.dataset.i)return;
+  var sh=0;
+  if(dr.i<ni&&k>dr.i&&k<=ni)sh=-dr.step;
+  if(dr.i>ni&&k<dr.i&&k>=ni)sh=dr.step;
+  r.style.transition="transform .15s";r.style.transform=sh?"translateY("+sh+"px)":"";
+ });
+},{passive:false});
+function dEnd(){
+ endPress();
+ if(!dr)return;
+ var d=dr;dr=null;
+ if(!d.on)return;
+ window.__dragging=false;noClickUntil=Date.now()+400;
+ if(d.ni===d.i){render();return}
+ var arr=curList.slice(),it=arr.splice(d.i,1)[0];arr.splice(d.ni,0,it);
+ Promise.all(arr.map(function(r,k){return upd(r.id,function(x){x.ord=k})})).then(render).catch(function(){say("並べ替えできませんでした");render()});
+}
+L.addEventListener("touchend",dEnd);L.addEventListener("touchcancel",dEnd);
 $("a_save").onclick=function(){
  if(!au.src){say("先に音声ファイルを選んでください");return}
  var name=($("a_name").value.trim()||cur.title).slice(0,40);
@@ -568,6 +635,7 @@ pager.addEventListener("touchstart",function(e){
 },{passive:true});
 pager.addEventListener("touchmove",function(e){
  if(!live)return;
+ if(window.__dragging){live=false;return}
  var x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
  if(mode===null){if(Math.abs(x)<8&&Math.abs(y)<8)return;mode=Math.abs(x)>Math.abs(y)*1.2?"h":"v";if(mode==="h")wake()}
  if(mode!=="h")return;
