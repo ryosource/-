@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>音読</title>
-<meta name="app-version" content="2026-12-19-g">
+<meta name="app-version" content="2026-12-19-j">
 <meta name="claude:search" content="英文を貼り付けて音声で読み上げるシンプルなページ。速度スライダー(0.5〜2.5倍)と声の切り替え、再生・一時停止・停止ボタンがある。英語リスニング練習用の text-to-speech プレーヤー。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -54,13 +54,35 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 .g p{font-size:14px;color:var(--mu);margin:10px 0 0}
 .lg{list-style:none;padding:0;margin:10px 0 0;font-size:14px}.lg li{padding:10px 0;border-bottom:1px solid var(--bd)}.lg li.now::after{content:" ← いまの版";color:var(--ac-tx);font-weight:600}
 .gear{flex:none;width:auto;padding:10px 16px;font-size:15px;background:var(--ac);color:var(--ac-fg);border-color:var(--ac)}
+body{letter-spacing:.01em}
+main{max-width:520px;padding:28px 20px 56px}
+h1{font-size:19px;font-weight:600;letter-spacing:.02em}
+button{border:none;border-radius:10px;background:color-mix(in srgb,var(--fg) 7%,var(--bg));font-weight:500;padding:13px}
+button.p{background:var(--ac);color:var(--ac-fg);font-weight:600}
+.gear{padding:8px 14px;font-size:14px;border-radius:999px}
+textarea,select,input[type=text]{border:none;border-radius:12px;background:color-mix(in srgb,var(--fg) 5%,var(--bg));padding:14px}
+textarea:focus,select:focus,input[type=text]:focus{outline:2px solid var(--ac);outline-offset:0}
+label{font-size:12px;letter-spacing:.08em;margin:24px 0 8px}
+.tabs{gap:0;border-bottom:1px solid var(--bd);margin-bottom:22px}
+.tab{flex:none;background:none;color:var(--mu);border-radius:0;padding:12px 4px;margin-right:22px;border-bottom:2px solid transparent}
+.tab.on{background:none;color:var(--fg);border:none;border-bottom:2px solid var(--ac)}
+.menu .mi{background:none;border-radius:0;border-bottom:1px solid var(--bd);padding:18px 2px;margin:0}
+.g details{background:none;border:none;border-bottom:1px solid var(--bd);border-radius:0;padding:14px 0;margin:0}
+.sw button{border-radius:999px;padding:10px 16px;border:none}
+#list .it button,#a_list .it button{background:color-mix(in srgb,var(--fg) 5%,var(--bg))}
+.prog{margin-top:24px}
+.btns{margin-top:22px}
+#pager{overflow-x:hidden;touch-action:pan-y}
+#track{display:flex;align-items:flex-start;width:200%;will-change:transform}
+.panel{flex:none;width:50%;padding:2px 3px 0}
+.panel.off{height:0;overflow:hidden;visibility:hidden;padding:0}
 </style>
 </head>
 <body>
 <main>
 <div class="row" style="align-items:center;margin-bottom:16px"><h1 style="margin:0">🎧 音読</h1><button id="set_btn" class="gear">⚙️ 設定</button></div>
 <div class="tabs"><button class="tab on" data-t="tts">英文を読む</button><button class="tab" data-t="aud">音声ファイル</button></div>
-<div id="tts">
+<div id="pager"><div id="track"><div id="tts" class="panel">
 <textarea id="t" placeholder="ここに英文を貼り付けてください">Hello! This is a test of the reading page. Paste your own English text here, then press play. You can change the speed with the slider.</textarea>
 
 <input type="text" id="nm" maxlength="40" placeholder="名前(省略可。例: 第1課)" style="margin-top:10px">
@@ -88,7 +110,7 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 </div>
 <div id="msg"></div>
 </div>
-<div id="aud" hidden>
+<div id="aud" class="panel off">
 <input type="file" id="a_file" accept="audio/*,.mp3,.m4a,.wav" hidden>
 <div class="btns" style="margin-top:0"><button class="p" id="a_pick">📂 音声ファイルを選ぶ</button></div>
 <div id="a_title" class="cur">ファイルが選ばれていません</div>
@@ -108,6 +130,7 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <div id="a_msg" style="margin-top:14px;color:var(--mu);font-size:14px"></div>
 <audio id="au" preload="auto"></audio>
 </div>
+</div></div>
 <div id="settings" hidden>
 <div id="s_menu">
 <button id="set_back" style="flex:none;width:auto;padding:10px 16px">← 戻る</button>
@@ -132,7 +155,8 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <h2 style="font-size:22px;margin:18px 0 12px">📖 使い方ガイド</h2>
 <details><summary>🔊 英文を読み上げる</summary>
 <ol><li>「英文を読む」タブで、英文を入力欄に貼り付けます。</li><li>声と速度を選んで、「▶ 再生」を押します。</li><li>⏸で止めると、位置が残ります。もう一度▶を押すと、続きから読みます。</li><li>進捗バーを動かすと、好きな位置から読めます。「⏮ 最初へ」で先頭に戻ります。</li></ol>
-<p>倍速側は、少し遅めになるよう補正しています。画面をロックしたり、他のアプリに切り替えたりすると、止まりやすいです。</p></details>
+<p>倍速側は、少し遅めになるよう補正しています。画面をロックしたり、他のアプリに切り替えたりすると、止まりやすいです。</p>
+<p>画面を左右にスワイプすると、「英文を読む」と「音声ファイル」を切り替えられます。入力欄やバーの上では、動きません。</p></details>
 <details><summary>💾 英文を保存する</summary>
 <ol><li>名前の欄に名前を入れます(省略できます)。</li><li>「💾 この英文を保存」を押します。</li><li>「保存した英文」の名前をタップすると、読み込めます。</li><li>✕は、もう一度タップすると削除されます。</li></ol>
 <p>名前だけ変えたいときは、英文を読み込んで、名前を書き換えて、もう一度保存します。</p></details>
@@ -171,6 +195,9 @@ button.p{background:var(--ac);color:var(--ac-fg);border-color:var(--ac);flex:2}
 <p style="font-size:13px;color:var(--mu);margin-top:12px">このボタンは、サーバーに新しい版があるかを確かめて、あれば読み込み直します。「すでに最新です」と出たら、やることはありません。更新しても、保存した英文や音声は消えません。詳しい手順は、「使い方ガイド」にあります。</p>
 <h3 style="font-size:16px;margin:24px 0 0">📋 更新履歴</h3>
 <ul class="lg">
+<li data-v="2026-12-19-j"><b>j</b> 画面を指で引きながらスライドして、英文と音声ファイルを行き来できるように</li>
+<li data-v="2026-12-19-i"><b>i</b> 画面を左右にスワイプして、英文と音声ファイルを切り替えられるように</li>
+<li data-v="2026-12-19-h"><b>h</b> デザインをシンプルに変更</li>
 <li data-v="2026-12-19-g"><b>g</b> 更新履歴を追加</li>
 <li data-v="2026-12-19-f"><b>f</b> 入れておいた音声が再生できないとき、自動で別の方法に切り替え。エラー表示を見やすく</li>
 <li data-v="2026-12-19-e"><b>e</b> 再生エラーの表示を追加</li>
@@ -355,7 +382,7 @@ function $(i){return document.getElementById(i)}
 var tabs=document.querySelectorAll(".tab"),au=$("au"),cur={id:null,title:""},url=null,armed=null,lastSave=0,dbp=null;
 tabs.forEach(function(b){b.onclick=function(){
  tabs.forEach(function(x){x.classList.toggle("on",x===b)});
- var a=b.dataset.t==="aud";$("tts").hidden=a;$("aud").hidden=!a;
+ var a=b.dataset.t==="aud";window.goTab&&goTab(a?1:0);
  if(a){if(window.speechSynthesis)speechSynthesis.cancel()}else{au.pause()}
 }});
 function say(m){$("a_msg").textContent=m}
@@ -502,12 +529,12 @@ function $(i){return document.getElementById(i)}
 var prev=null;
 function openS(){
  if(prev)return;
- prev={t:$("tts").hidden,a:$("aud").hidden};
- $("tts").hidden=true;$("aud").hidden=true;document.querySelector(".tabs").hidden=true;$("set_btn").hidden=true;$("settings").hidden=false;sub("s_menu");
+ prev={};
+ $("pager").hidden=true;document.querySelector(".tabs").hidden=true;$("set_btn").hidden=true;$("settings").hidden=false;sub("s_menu");
 }
 function closeS(){
  if(!prev)return;
- $("tts").hidden=prev.t;$("aud").hidden=prev.a;document.querySelector(".tabs").hidden=false;$("set_btn").hidden=false;$("settings").hidden=true;prev=null;
+ $("pager").hidden=false;document.querySelector(".tabs").hidden=false;$("set_btn").hidden=false;$("settings").hidden=true;prev=null;
 }
 $("bk_copy").onclick=function(){
  var b=$("bk"),r=$("bk_msg");
@@ -530,6 +557,34 @@ $("upd_btn").onclick=function(){
   go();
  }).catch(go);
 };
+var pager=$("pager"),track=$("track"),idx=0,tm=null,sx=0,sy=0,dx=0,mode=null,live=false;
+function place(px,anim){track.style.transition=anim?"transform .28s ease":"none";track.style.transform="translateX(calc("+(-50*idx)+"% + "+px+"px))"}
+function settle(){clearTimeout(tm);tm=setTimeout(function(){$("tts").classList.toggle("off",idx!==0);$("aud").classList.toggle("off",idx!==1)},320)}
+function wake(){clearTimeout(tm);$("tts").classList.remove("off");$("aud").classList.remove("off")}
+window.goTab=function(i){idx=i;wake();place(0,true);settle()};
+pager.addEventListener("touchstart",function(e){
+ var t=e.target;live=e.touches.length===1&&$("settings").hidden&&!(t.closest&&t.closest("input,textarea,select"));
+ mode=null;dx=0;if(live){sx=e.touches[0].clientX;sy=e.touches[0].clientY}
+},{passive:true});
+pager.addEventListener("touchmove",function(e){
+ if(!live)return;
+ var x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
+ if(mode===null){if(Math.abs(x)<8&&Math.abs(y)<8)return;mode=Math.abs(x)>Math.abs(y)*1.2?"h":"v";if(mode==="h")wake()}
+ if(mode!=="h")return;
+ if((idx===0&&x>0)||(idx===1&&x<0))x*=0.25;
+ dx=x;place(dx,false);
+},{passive:true});
+function endDrag(){
+ if(!live)return;live=false;
+ if(mode!=="h")return;
+ var w=pager.clientWidth||320,tb=document.querySelectorAll(".tab");
+ if(dx<-w*0.22&&idx===0)tb[1].click();
+ else if(dx>w*0.22&&idx===1)tb[0].click();
+ else{place(0,true);settle()}
+ dx=0;
+}
+pager.addEventListener("touchend",endDrag,{passive:true});
+pager.addEventListener("touchcancel",endDrag,{passive:true});
 function sub(id){["s_menu","s_guide","s_color","s_backup","s_update","s_store"].forEach(function(x){$(x).hidden=x!==id});window.scrollTo(0,0)}
 document.querySelectorAll(".mi").forEach(function(b){b.onclick=function(){sub(b.dataset.p)}});
 document.querySelectorAll(".sback").forEach(function(b){b.onclick=function(){sub("s_menu")}});
